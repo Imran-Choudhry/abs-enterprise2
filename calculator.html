@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Price Calculator - ABS Enterprise</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="data.js"></script>
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <div class="logo-area"><h1>ABS Enterprise</h1><p>One Window Solution for Stone Buyers</p></div>
+            <div class="mobile-toggle" id="mobileToggle">☰</div>
+            <nav class="nav-menu">
+                <ul><li><a href="index.html">Home</a></li><li><a href="products.html">Products</a></li><li><a href="calculator.html" class="active">Calculator</a></li><li><a href="contact.html">Contact</a></li></ul>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container" style="padding: 60px 0;">
+        <h1>💰 Bulk Price Calculator</h1>
+        <div class="card" style="max-width: 600px; margin: 0 auto;">
+            <div class="form-group">
+                <label>Select Product</label>
+                <select id="calcProduct" class="form-group"></select>
+            </div>
+            <div class="form-group">
+                <label>Quantity (Tons)</label>
+                <input type="number" id="calcQuantity" min="5" step="5">
+            </div>
+            <div class="form-group">
+                <label>Delivery Distance (km)</label>
+                <input type="number" id="calcDistance" value="100">
+            </div>
+            <button onclick="calculatePrice()" class="btn btn-primary">Calculate Total Price</button>
+            <div id="calcResult" style="margin-top: 30px; padding: 20px; background: var(--light-gray); border-radius: 12px;"></div>
+        </div>
+    </div>
+
+    <script>
+        function loadProducts() {
+            const stock = StockManager.getAll();
+            document.getElementById('calcProduct').innerHTML = stock.map(p => 
+                `<option value="${p.id}">${p.category} - ${p.size} (PKR ${p.price.toLocaleString()}/ton)</option>`
+            ).join('');
+        }
+        
+        function calculatePrice() {
+            const productId = parseInt(document.getElementById('calcProduct').value);
+            const quantity = parseInt(document.getElementById('calcQuantity').value);
+            const distance = parseInt(document.getElementById('calcDistance').value);
+            
+            const result = PriceCalculator.calculate(productId, quantity, distance);
+            if (result) {
+                document.getElementById('calcResult').innerHTML = `
+                    <h3>Price Breakdown</h3>
+                    <p>Product: ${result.productName}</p>
+                    <p>Quantity: ${result.quantity} tons x PKR ${result.unitPrice.toLocaleString()} = PKR ${result.subtotal.toLocaleString()}</p>
+                    <p>Delivery Charge: PKR ${result.deliveryCharge.toLocaleString()}</p>
+                    <p>Bulk Discount: -PKR ${Math.round(result.discount).toLocaleString()}</p>
+                    <hr>
+                    <h2 style="color: var(--rust-orange);">Total: PKR ${result.total.toLocaleString()}</h2>
+                    <p style="font-size:0.9rem;">*Final price may vary based on grade & market conditions</p>
+                    <a href="products.html" class="btn btn-primary" style="margin-top:15px;">Place Order Now →</a>
+                `;
+            }
+        }
+        
+        loadProducts();
+    </script>
+</body>
+</html>

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Products & Stock - ABS Enterprise</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="data.js"></script>
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <div class="logo-area">
+                <h1>ABS Enterprise</h1>
+                <p>One Window Solution for Stone Buyers</p>
+            </div>
+            <div class="mobile-toggle" id="mobileToggle">☰</div>
+            <nav class="nav-menu" id="navMenu">
+                <ul>
+                    <li><a href="index.html">Home</a></li>
+                    <li><a href="about.html">About</a></li>
+                    <li><a href="products.html" class="active">Products & Stock</a></li>
+                    <li><a href="operations.html">Operations</a></li>
+                    <li><a href="quality.html">Quality</a></li>
+                    <li><a href="logistics.html">Logistics</a></li>
+                    <li><a href="gallery.html">Gallery</a></li>
+                    <li><a href="faq.html">FAQ</a></li>
+                    <li><a href="contact.html">Contact</a></li>
+                    <li><a href="order-tracking.html">Track Order</a></li>
+                    <li><a href="calculator.html">Calculator</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container" style="padding: 40px 0;">
+        <h1>📦 Available Stock by Category</h1>
+        <p style="margin-bottom: 30px;">Real-time inventory from our Jherrk mining site</p>
+        
+        <!-- Stock Table -->
+        <div class="card">
+            <h2>Current Inventory</h2>
+            <table class="stock-table" id="stockTable">
+                <thead>
+                    <tr><th>Category</th><th>Size</th><th>Grade</th><th>Quantity (Tons)</th><th>Price/Ton (PKR)</th><th>Status</th><th>Action</th></tr>
+                </thead>
+                <tbody id="stockTableBody"></tbody>
+            </table>
+        </div>
+        
+        <!-- Buy Order Form -->
+        <div class="card" style="margin-top: 40px;">
+            <h2>🛒 Place Bulk Order</h2>
+            <form id="orderForm">
+                <div class="form-group">
+                    <label>Select Product</label>
+                    <select id="productSelect" required></select>
+                </div>
+                <div class="form-group">
+                    <label>Quantity (Tons)</label>
+                    <input type="number" id="quantity" min="5" step="5" required>
+                </div>
+                <div class="form-group">
+                    <label>Company Name</label>
+                    <input type="text" id="companyName" required>
+                </div>
+                <div class="form-group">
+                    <label>Contact Person</label>
+                    <input type="text" id="contactPerson" required>
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="email" required>
+                </div>
+                <div class="form-group">
+                    <label>Phone</label>
+                    <input type="tel" id="phone" required>
+                </div>
+                <div class="form-group">
+                    <label>Delivery Address</label>
+                    <textarea id="address" rows="3" required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Place Order → Generate Order Number</button>
+            </form>
+        </div>
+        
+        <div id="orderSuccess" style="display:none; background:#d4edda; padding:20px; border-radius:12px; margin-top:20px;"></div>
+    </div>
+
+    <footer>
+        <div class="container" style="text-align: center;">
+            <p>ABS Enterprise – Direct from Land Owner, Thatta Sindh</p>
+        </div>
+    </footer>
+
+    <script>
+        function loadStockTable() {
+            const stock = StockManager.getAll();
+            const tbody = document.getElementById('stockTableBody');
+            const productSelect = document.getElementById('productSelect');
+            
+            tbody.innerHTML = stock.map(item => `
+                <tr>
+                    <td>${item.category}</td>
+                    <td>${item.size}</td>
+                    <td>${item.grade}</td>
+                    <td>${item.quantity.toLocaleString()}</td>
+                    <td>PKR ${item.price.toLocaleString()}</td>
+                    <td><span class="stock-badge stock-${item.status === 'high' ? 'high' : item.status === 'low' ? 'low' : 'out'}">${item.status.toUpperCase()}</span></td>
+                    <td><button onclick="selectProduct(${item.id})" class="btn btn-primary" style="padding:6px 12px;">Select</button></td>
+                </tr>
+            `).join('');
+            
+            productSelect.innerHTML = '<option value="">Select Product</option>' + 
+                stock.map(item => `<option value="${item.id}">${item.category} - ${item.size} (${item.quantity} tons available) - PKR ${item.price.toLocaleString()}/ton</option>`).join('');
+        }
+        
+        window.selectProduct = (id) => {
+            document.getElementById('productSelect').value = id;
+            document.getElementById('productSelect').scrollIntoView({ behavior: 'smooth' });
+        };
+        
+        document.getElementById('orderForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const productId = parseInt(document.getElementById('productSelect').value);
+            const quantity = parseInt(document.getElementById('quantity').value);
+            const companyName = document.getElementById('companyName').value;
+            const contactPerson = document.getElementById('contactPerson').value;
+            const email = document.getElementById('email').value;
+            const phone = document.getElementById('phone').value;
+            const address = document.getElementById('address').value;
+            
+            const stock = StockManager.getAll();
+            const product = stock.find(s => s.id === productId);
+            
+            if (!product) {
+                alert('Please select a product');
+                return;
+            }
+            
+            if (quantity > product.quantity) {
+                alert(`Insufficient stock! Only ${product.quantity} tons available.`);
+                return;
+            }
+            
+            const totalAmount = product.price * quantity;
+            
+            // Create order
+            const order = OrderManager.create({
+                productId: productId,
+                productName: product.category,
+                size: product.size,
+                quantity: quantity,
+                unitPrice: product.price,
+                totalAmount: totalAmount,
+                companyName: companyName,
+                contactPerson: contactPerson,
+                email: email,
+                phone: phone,
+                deliveryAddress: address
+            });
+            
+            // Save client
+            ClientManager.add({
+                name: companyName,
+                contactPerson: contactPerson,
+                email: email,
+                phone: phone,
+                address: address
+            });
+            
+            // Show success
+            const successDiv = document.getElementById('orderSuccess');
+            successDiv.style.display = 'block';
+            successDiv.innerHTML = `
+                <h3>✅ Order Placed Successfully!</h3>
+                <p><strong>Order Number:</strong> ${order.orderNumber}</p>
+                <p><strong>Total Amount:</strong> PKR ${totalAmount.toLocaleString()}</p>
+                <p><strong>Status:</strong> Pending Confirmation</p>
+                <p>Save this order number for tracking: <strong>${order.orderNumber}</strong></p>
+                <a href="order-tracking.html" class="btn btn-primary" style="margin-top:10px;">Track Your Order</a>
+            `;
+            
+            // Reset form
+            e.target.reset();
+            loadStockTable(); // Refresh stock display
+        });
+        
+        loadStockTable();
+        
+        // Mobile menu
+        document.getElementById('mobileToggle')?.addEventListener('click', () => {
+            document.getElementById('navMenu').classList.toggle('active');
+        });
+    </script>
+</body>
+</html>

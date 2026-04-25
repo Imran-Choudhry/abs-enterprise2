@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ABS Enterprise | Direct Iron Stone Supply Pakistan</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="data.js"></script>
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <div class="logo-area">
+                <h1>ABS Enterprise</h1>
+                <p>One Window Solution for Stone Buyers</p>
+            </div>
+            <div class="mobile-toggle" id="mobileToggle">☰</div>
+            <nav class="nav-menu" id="navMenu">
+                <ul>
+                    <li><a href="index.html" class="active">Home</a></li>
+                    <li><a href="about.html">About</a></li>
+                    <li><a href="products.html">Products & Stock</a></li>
+                    <li><a href="operations.html">Operations</a></li>
+                    <li><a href="quality.html">Quality</a></li>
+                    <li><a href="logistics.html">Logistics</a></li>
+                    <li><a href="gallery.html">Gallery</a></li>
+                    <li><a href="faq.html">FAQ</a></li>
+                    <li><a href="contact.html">Contact</a></li>
+                    <li><a href="order-tracking.html">Track Order</a></li>
+                    <li><a href="calculator.html">Price Calculator</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <section class="hero">
+        <div class="container">
+            <h1>Direct Iron Stone Supply<br>from <span style="color: #D45A2B;">Land Owner in Pakistan</span></h1>
+            <p style="font-size: 1.2rem; margin-bottom: 30px;">Mining • Processing • Testing • Transport • Delivery</p>
+            <div style="display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;">
+                <a href="products.html" class="btn btn-primary">📦 View Stock & Buy Now</a>
+                <a href="https://wa.me/923001234567" class="btn" style="background:#25D366; color:white;">💬 WhatsApp Now</a>
+                <a href="calculator.html" class="btn" style="background:var(--iron-gray); color:white;">💰 Price Calculator</a>
+            </div>
+        </div>
+    </section>
+
+    <div class="container">
+        <!-- Stock Summary Section -->
+        <section style="margin: 60px 0;">
+            <h2 style="margin-bottom: 30px;">📊 Available Stock Summary</h2>
+            <div class="grid-3" id="stockSummary"></div>
+        </section>
+
+        <!-- Buyer Reviews -->
+        <section style="margin: 60px 0;">
+            <h2>⭐ Buyer Reviews</h2>
+            <div id="reviewsContainer" class="grid-3"></div>
+        </section>
+
+        <!-- Why Buy Direct -->
+        <section style="margin: 60px 0;">
+            <h2>Why Buy Direct From Owner?</h2>
+            <div class="grid-4">
+                <div class="card">💰 Better Price - No middlemen</div>
+                <div class="card">🚛 Faster Dispatch - Own fleet</div>
+                <div class="card">🔬 Transparent Quality - Lab tested</div>
+                <div class="card">🤝 Direct Communication - Talk to owner</div>
+            </div>
+        </section>
+    </div>
+
+    <footer>
+        <div class="container" style="text-align: center;">
+            <p>ABS Enterprise – Trusted Direct Supply from Land Owner, Thatta Sindh Pakistan</p>
+            <p>© 2025 Asghar Babbar & Sons Enterprise</p>
+        </div>
+    </footer>
+
+    <script>
+        // Load stock summary
+        function loadStockSummary() {
+            const stock = StockManager.getAll();
+            const summaryDiv = document.getElementById('stockSummary');
+            summaryDiv.innerHTML = stock.slice(0, 3).map(item => `
+                <div class="card">
+                    <h3>${item.category}</h3>
+                    <p>Size: ${item.size} | Grade: ${item.grade}</p>
+                    <p>Available: <strong>${item.quantity} ${item.unit}</strong></p>
+                    <p>Price: PKR ${item.price.toLocaleString()}/ton</p>
+                    <span class="stock-badge stock-${item.status === 'high' ? 'high' : item.status === 'low' ? 'low' : 'out'}">${item.status.toUpperCase()}</span>
+                </div>
+            `).join('');
+        }
+        
+        function loadReviews() {
+            const reviews = ReviewManager.getAll();
+            document.getElementById('reviewsContainer').innerHTML = reviews.slice(0, 3).map(r => `
+                <div class="card">
+                    <strong>${r.name}</strong>
+                    <div>${'⭐'.repeat(Math.floor(r.rating))} ${r.rating}</div>
+                    <p>"${r.comment}"</p>
+                    <small>${r.date}</small>
+                </div>
+            `).join('');
+        }
+        
+        loadStockSummary();
+        loadReviews();
+        
+        // Mobile menu toggle
+        document.getElementById('mobileToggle')?.addEventListener('click', () => {
+            document.getElementById('navMenu').classList.toggle('active');
+        });
+    </script>
+</body>
+</html>

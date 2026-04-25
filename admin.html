@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - ABS Enterprise (Internal)</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="data.js"></script>
+    <style>
+        .admin-nav {
+            background: var(--charcoal);
+            padding: 15px;
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+        }
+        .admin-nav button {
+            background: var(--iron-gray);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .admin-nav button.active {
+            background: var(--rust-orange);
+        }
+        .admin-section {
+            display: none;
+        }
+        .admin-section.active {
+            display: block;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 16px;
+            text-align: center;
+            box-shadow: var(--shadow-sm);
+        }
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--rust-orange);
+        }
+    </style>
+</head>
+<body>
+    <div class="container" style="padding: 40px 0;">
+        <h1>🔐 ABS Enterprise Admin Panel</h1>
+        <p style="color: var(--danger);">⚠️ Internal Use Only - Password Protected</p>
+        
+        <div id="loginSection" style="max-width: 400px; margin: 100px auto;">
+            <div class="card">
+                <h2>Admin Login</h2>
+                <input type="password" id="adminPassword" placeholder="Enter Password" class="form-group" style="width:100%;">
+                <button onclick="login()" class="btn btn-primary" style="margin-top:10px;">Login</button>
+            </div>
+        </div>
+        
+        <div id="adminContent" style="display:none;">
+            <div class="admin-nav">
+                <button onclick="showSection('dashboard')" class="active">Dashboard</button>
+                <button onclick="showSection('stock')">Manage Stock</button>
+                <button onclick="showSection('orders')">View Orders</button>
+                <button onclick="showSection('clients')">Client Database</button>
+                <button onclick="showSection('reviews')">Manage Reviews</button>
+                <button onclick="showSection('inquiries')">Inquiries</button>
+            </div>
+            
+            <!-- Dashboard -->
+            <div id="dashboard" class="admin-section active">
+                <div class="stats-grid">
+                    <div class="stat-card"><div class="stat-number" id="totalOrders">0</div><div>Total Orders</div></div>
+                    <div class="stat-card"><div class="stat-number" id="totalClients">0</div><div>Registered Clients</div></div>
+                    <div class="stat-card"><div class="stat-number" id="totalRevenue">PKR 0</div><div>Total Revenue</div></div>
+                    <div class="stat-card"><div class="stat-number" id="avgRating">0</div><div>Avg Rating</div></div>
+                </div>
+            </div>
+            
+            <!-- Manage Stock -->
+            <div id="stock" class="admin-section">
+                <h2>Edit Stock Levels</h2>
+                <div id="stockEditList"></div>
+            </div>
+            
+            <!-- Orders -->
+            <div id="orders" class="admin-section">
+                <h2>All Orders</h2>
+                <div id="ordersList"></div>
+            </div>
+            
+            <!-- Clients -->
+            <div id="clients" class="admin-section">
+                <h2>Client Database</h2>
+                <div id="clientsList"></div>
+            </div>
+            
+            <!-- Reviews -->
+            <div id="reviews" class="admin-section">
+                <h2>Manage Reviews</h2>
+                <div id="reviewsList"></div>
+                <form id="addReviewForm" style="margin-top: 30px;">
+                    <h3>Add Review</h3>
+                    <input type="text" id="reviewName" placeholder="Company Name" class="form-group" style="width:100%;">
+                    <select id="reviewRating" class="form-group">
+                        <option value="5">★★★★★ (5)</option>
+                        <option value="4">★★★★☆ (4)</option>
+                        <option value="3">★★★☆☆ (3)</option>
+                    </select>
+                    <textarea id="reviewComment" placeholder="Review Comment" rows="3" class="form-group"></textarea>
+                    <button type="submit" class="btn btn-primary">Add Review</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const ADMIN_PASSWORD = 'absenterprise2025'; // Change this!
+        
+        function login() {
+            const pwd = document.getElementById('adminPassword').value;
+            if (pwd === ADMIN_PASSWORD) {
+                document.getElementById('loginSection').style.display = 'none';
+                document.getElementById('adminContent').style.display = 'block';
+                loadDashboard();
+                loadStockEdit();
+                loadOrders();
+                loadClients();
+                loadReviewsAdmin();
+            } else {
+                alert('Incorrect password');
+            }
+        }
+        
+        function showSection(section) {
+            document.querySelectorAll('.admin-section').forEach(s => s.classList.remove('active'));
+            document.getElementById(section).classList.add('active');
+        }
+        
+        function loadDashboard() {
+            const orders = OrderManager.getAll();
+            const clients = ClientManager.getAll();
+            const totalRevenue = orders.reduce((sum, o) => sum + o.totalAmount, 0);
+            document.getElementById('totalOrders').innerText = orders.length;
+            document.getElementById('totalClients').innerText = clients.length;
+            document.getElementById('totalRevenue').innerHTML = `PKR ${totalRevenue.toLocaleString()}`;
+            document.getElementById('avgRating').innerText = ReviewManager.getAverageRating();
+        }
+        
+        function loadStockEdit() {
+            const stock = StockManager.getAll();
+            document.getElementById('stockEditList').innerHTML = stock.map(item => `
+                <div class="card">
+                    <strong>${item.category} - ${item.size}</strong><br>
+                    Current: ${item.quantity} tons | Price: PKR ${item.price}/ton
+                    <div style="margin-top:10px;">
+                        <input type="number" id="qty_${item.id}" placeholder="New Quantity" style="width:150px;">
+                        <input type="number" id="price_${item.id}" placeholder="New Price" style="width:150px;">
+                        <button onclick="updateStock(${item.id})" class="btn btn-primary">Update</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        window.updateStock = (id) => {
+            const newQty = document.getElementById(`qty_${id}`).value;
+            const newPrice = document.getElementById(`price_${id}`).value;
+            const updates = {};
+            if (newQty) updates.quantity = parseInt(newQty);
+            if (newPrice) updates.price = parseInt(newPrice);
+            StockManager.update(id, updates);
+            alert('Stock updated!');
+            loadStockEdit();
+        };
+        
+        function loadOrders() {
+            const orders = OrderManager.getAll();
+            document.getElementById('ordersList').innerHTML = orders.map(o => `
+                <div class="order-card">
+                    <strong>Order #: ${o.orderNumber}</strong><br>
+                    Company: ${o.companyName}<br>
+                    Product: ${o.productName} | Qty: ${o.quantity} tons<br>
+                    Total: PKR ${o.totalAmount.toLocaleString()}<br>
+                    Status: <span class="order-status status-${o.status}">${o.status}</span><br>
+                    <select id="status_${o.id}" onchange="updateOrderStatus(${o.id}, this.value)">
+                        <option value="pending" ${o.status === 'pending' ? 'selected' : ''}>Pending</option>
+                        <option value="processing" ${o.status === 'processing' ? 'selected' : ''}>Processing</option>
+                        <option value="shipped" ${o.status === 'shipped' ? 'selected' : ''}>Shipped</option>
+                        <option value="delivered" ${o.status === 'delivered' ? 'selected' : ''}>Delivered</option>
+                    </select>
+                </div>
+            `).join('');
+        }
+        
+        window.updateOrderStatus = (id, status) => {
+            OrderManager.updateStatus(id, status, `Order status updated to ${status} by admin`);
+            loadOrders();
+            loadDashboard();
+        };
+        
+        function loadClients() {
+            const clients = ClientManager.getAll();
+            document.getElementById('clientsList').innerHTML = clients.map(c => `
+                <div class="card">
+                    <strong>${c.name}</strong><br>
+                    Contact: ${c.contactPerson} | ${c.phone}<br>
+                    Email: ${c.email}<br>
+                    Orders: ${c.totalOrders} | Spent: PKR ${(c.totalSpent || 0).toLocaleString()}
+                </div>
+            `).join('');
+        }
+        
+        function loadReviewsAdmin() {
+            const reviews = ReviewManager.getAll();
+            document.getElementById('reviewsList').innerHTML = reviews.map(r => `
+                <div class="card">
+                    <strong>${r.name}</strong> - ${'⭐'.repeat(Math.floor(r.rating))}<br>
+                    "${r.comment}"<br>
+                    <small>${r.date}</small>
+                </div>
+            `).join('');
+        }
+        
+        document.getElementById('addReviewForm')?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            ReviewManager.add({
+                name: document.getElementById('reviewName').value,
+                rating: parseFloat(document.getElementById('reviewRating').value),
+                comment: document.getElementById('reviewComment').value
+            });
+            alert('Review added!');
+            loadReviewsAdmin();
+            e.target.reset();
+        });
+    </script>
+</body>
+</html>
